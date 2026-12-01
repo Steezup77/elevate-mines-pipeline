@@ -1,0 +1,18 @@
+[Unit]
+Description=Momentum scanner (alerts only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kraken
+WorkingDirectory=/opt/kraken-bot
+EnvironmentFile=/etc/kraken-bot.env
+ExecStart=/usr/bin/python3 -u /opt/kraken-bot/momentum_scanner.py
+Restart=always
+RestartSec=30
+MemoryMax=200M
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

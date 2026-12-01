@@ -1,0 +1,37 @@
+services:
+  openclaw:
+    image: openclaw/openclaw:latest
+    container_name: openclaw
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.openclaw.rule=Host(`openclaw.elevateminesholdings.cloud`)
+      - traefik.http.routers.openclaw.entrypoints=websecure
+      - traefik.http.routers.openclaw.tls.certresolver=letsencrypt
+      - traefik.http.services.openclaw.loadbalancer.server.port=3000
+    networks:
+      - default
+      - proxy
+
+  ai-fallback-relay:
+    build: ./ai-fallback-app
+    container_name: ai-fallback-relay
+    restart: unless-stopped
+    env_file:
+      - ./ai-fallback-app/.env
+    ports:
+      - "3002:3002"
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.ai-fallback-relay.rule=Host(`relay.elevateminesholdings.cloud`)
+      - traefik.http.routers.ai-fallback-relay.entrypoints=websecure
+      - traefik.http.routers.ai-fallback-relay.tls.certresolver=letsencrypt
+      - traefik.http.services.ai-fallback-relay.loadbalancer.server.port=3002
+    networks:
+      - default
+      - proxy
+
+networks:
+  default: {}
+  proxy:
+    external: true

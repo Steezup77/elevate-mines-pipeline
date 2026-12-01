@@ -1,0 +1,10 @@
+{
+  "name": "elevate-mines-bot",
+  "version": "1.0.0",
+  "main": "telegram-bot.js",
+  "dependencies": {
+    "node-telegram-bot-api": "^0.66.0",
+    "node-fetch": "^3.3.2",
+    "dotenv": "^16.4.5"
+  }
+}

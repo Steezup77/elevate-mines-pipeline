@@ -1,0 +1,12 @@
+directus.elevateminesholdings.cloud {
+    handle_path /privacy/* {
+        reverse_proxy 127.0.0.1:8090
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8055
+    }
+}
+
+n8n.elevateminesholdings.cloud {
+    reverse_proxy 127.0.0.1:5678
+}

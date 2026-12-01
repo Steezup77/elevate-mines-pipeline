@@ -1,0 +1,18 @@
+[Unit]
+Description=Kraken 7-day range bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kraken
+WorkingDirectory=/opt/kraken-bot
+EnvironmentFile=/etc/kraken-bot.env
+ExecStart=/usr/bin/python3 -u /opt/kraken-bot/kraken_range_bot.py
+Restart=always
+RestartSec=30
+MemoryMax=300M
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

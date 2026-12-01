@@ -1,0 +1,41 @@
+version: "3"
+
+services:
+  database:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: directus
+      POSTGRES_PASSWORD: Tigercat1977??
+      POSTGRES_DB: directus
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  directus:
+    image: directus/directus:latest
+    restart: unless-stopped
+    depends_on:
+      - database
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.directus.rule=Host(`directus.elevateminesholdings.cloud`)
+      - traefik.http.routers.directus.entrypoints=websecure
+      - traefik.http.routers.directus.tls.certresolver=letsencrypt
+      - traefik.http.services.directus.loadbalancer.server.port=8055
+    environment:
+      KEY: 'chelsea'
+      SECRET: 'blue is the colour'
+      ADMIN_EMAIL: 'Elevateminesholdings@gmail.com'
+      ADMIN_PASSWORD: 'Tigercat1977??'
+      DB_CLIENT: 'pg'
+      DB_HOST: 'database'
+      DB_PORT: '5432'
+      DB_DATABASE: 'directus'
+      DB_USER: 'directus'
+      DB_PASSWORD: 'Tigercat1977??'
+      WEBSOCKETS_ENABLED: 'true'
+      PUBLIC_URL: '<REDACTED:PUBLIC_URL>'
+
+volumes:
+  pgdata:
+  directus_uploads:

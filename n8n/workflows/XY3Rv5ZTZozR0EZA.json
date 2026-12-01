@@ -1,0 +1,325 @@
+{
+  "updatedAt": "2026-10-10T09:48:06.667Z",
+  "createdAt": "2026-07-31T15:46:53.939Z",
+  "id": "XY3Rv5ZTZozR0EZA",
+  "name": "C - Publisher",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "approve-post",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7f03c799-2b71-4e0e-aca5-9677261b967a",
+      "name": "Webhook",
+      "webhookId": "829aa8a6-7547-41ca-84af-dee840fc4469"
+    },
+    {
+      "parameters": {
+        "url": "=<REDACTED:PUBLIC_URL>/items/content_queue/{{ $json.post_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.DIRECTUS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "115a185c-f3e1-45c8-8087-2fc9a7b184d6",
+      "name": "Fetch Post from Directus"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst postId = body.post_id;\n\nif (!postId) {\n  throw new Error('No post_id provided');\n}\n\nreturn [{ json: { post_id: String(postId) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "c3770660-7ce9-445e-9905-e0ed2d3324ee",
+      "name": "Get Post"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst post = response.data;\n\nif (!post) {\n  throw new Error('Post not found in Directus');\n}\n\nreturn [{ json: {\n  post_id:    String(post.id),\n  brand_id:   post.brand_id,\n  platform:   post.platform,\n  caption:    post.caption,\n  hashtags:   post.hashtags || '',\n  utm_link:   post.utm_link || '',\n  media_url:  post.media_url || null,\n  media_type: post.media_type || 'none',\n  status:     post.status\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "4f59ee2c-49b5-4b37-b715-f6ae416950cd",
+      "name": "Extract Post"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=<REDACTED:PUBLIC_URL>/items/content_queue/{{ $('Extract Post').item.json.post_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.DIRECTUS_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"status\": \"{{ $('Post to Instagram').first().json.success ? 'published' : 'draft' }}\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "6b9766c0-b2ad-4d7b-ab2b-895e84f523e2",
+      "name": "Mark as Published"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: $('Post to Instagram').isExecuted ? $('Post to Instagram').first().json.success : false, post_id: $('Extract Post').first().json.post_id, result: $('Post to Instagram').isExecuted ? $('Post to Instagram').first().json : { error: 'Only instagram is supported for now' } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1456,
+        0
+      ],
+      "id": "525676c0-0b0e-478a-b62d-73f1ea4cac8d",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d6f62790-2d1b-489f-b629-61edd589a68f",
+              "leftValue": "={{ $json.platform }}",
+              "rightValue": "instagram",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        832,
+        0
+      ],
+      "id": "6d22b00c-8bb4-44ce-bd02-07fb8926a2fb",
+      "name": "Route by Platform"
+    },
+    {
+      "parameters": {
+        "url": "<REDACTED:PUBLIC_URL>/items/brands?limit=-1&fields=id,name,ig_page_id,ig_business_account_id,ig_page_token",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.DIRECTUS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1024,
+        208
+      ],
+      "id": "57faa4a5-4af8-4407-98ed-58919516e287",
+      "name": "Get Brand IG Credentials"
+    },
+    {
+      "parameters": {
+        "jsCode": "const http = (o) => this.helpers.httpRequest(o);\nconst sleep = (ms) => new Promise((r) => setTimeout(r, ms));\nconst GRAPH = 'https://graph.facebook.com/v25.0';\nconst norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');\nconst post = $('Extract Post').first().json;\nconst brands = ($input.first().json.data) || [];\nconst key = norm(post.brand_id);\nconst brand = brands.find((b) => String(b.id) === String(post.brand_id) || norm(b.name) === key)\n  || brands.find((b) => key && norm(b.name).includes(key))\n  || brands.find((b) => key && norm(b.name) && key.includes(norm(b.name)));\nconst fail = (step, error) => [{ json: { success: false, step: step, error: error } }];\nreturn (async () => {\n  let tk = '';\n  const scrub = (s) => { let t = String(s); if (tk) t = t.split(tk).join('***'); return t.replace(/EAA[A-Za-z0-9]{20,}/g, '***').slice(0, 800); };\n  try {\n    if (!brand) return fail('brand', 'No brand matches \"' + post.brand_id + '\"');\n    if (!brand.ig_business_account_id || !brand.ig_page_token) return fail('brand', brand.name + ' has no Instagram account or token in Directus');\n    const ig = brand.ig_business_account_id;\n    tk = brand.ig_page_token;\n    const urls = String(post.media_url || '').split(/[\\s,]+/).filter((u) => /^https?:\\/\\//i.test(u));\n    if (!urls.length) return fail('media', 'This post has no media_url. Instagram needs a public image or video URL.');\n    const isVideo = (u) => /\\.(mp4|mov)(\\?|#|$)/i.test(u);\n    const t = String(post.media_type || '').toLowerCase();\n    const type = (urls.length > 1 || t === 'carousel') ? 'carousel' : ((t === 'reel' || t === 'video' || isVideo(urls[0])) ? 'reel' : 'image');\n    if (type === 'carousel' && (urls.length < 2 || urls.length > 10)) return fail('media', 'A carousel needs 2 to 10 URLs in media_url.');\n    let caption = String(post.caption || '');\n    if (post.hashtags && !caption.includes(post.hashtags)) caption += '\\n\\n' + post.hashtags;\n    caption = caption.slice(0, 2200);\n    const g = async (method, path, params) => {\n      const r = await http({\n        method: method, url: GRAPH + '/' + path, json: true,\n        qs: method === 'GET' ? Object.assign({}, params, { access_token: tk }) : undefined,\n        body: method === 'POST' ? Object.assign({}, params, { access_token: tk }) : undefined,\n        returnFullResponse: true, ignoreHttpStatusCodes: true,\n      });\n      if (r.statusCode >= 400) throw new Error('Graph ' + method + ' ' + path.replace(/^\\d{6,}/, '<id>') + ' -> ' + r.statusCode + ' ' + JSON.stringify((r.body && r.body.error) || r.body));\n      return r.body;\n    };\n    const ready = async (id) => {\n      for (let i = 0; i < 30; i++) {\n        const s = await g('GET', id, { fields: 'status_code,status' });\n        if (s.status_code === 'FINISHED') return;\n        if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new Error('Instagram could not process the media: ' + (s.status || s.status_code));\n        await sleep(type === 'image' ? 2000 : 5000);\n      }\n      throw new Error('Timed out waiting for Instagram to process the media');\n    };\n    let creation;\n    if (type === 'image') {\n      creation = (await g('POST', ig + '/media', { image_url: urls[0], caption: caption })).id;\n    } else if (type === 'reel') {\n      creation = (await g('POST', ig + '/media', { media_type: 'REELS', video_url: urls[0], caption: caption, share_to_feed: true })).id;\n    } else {\n      const kids = [];\n      for (const u of urls) {\n        const c = await g('POST', ig + '/media', isVideo(u) ? { media_type: 'VIDEO', video_url: u, is_carousel_item: true } : { image_url: u, is_carousel_item: true });\n        await ready(c.id);\n        kids.push(c.id);\n      }\n      creation = (await g('POST', ig + '/media', { media_type: 'CAROUSEL', children: kids.join(','), caption: caption })).id;\n    }\n    await ready(creation);\n    const pub = await g('POST', ig + '/media_publish', { creation_id: creation });\n    let link = '';\n    try { link = (await g('GET', pub.id, { fields: 'permalink' })).permalink || ''; } catch (e) {}\n    return [{ json: { success: true, type: type, id: pub.id, permalink: link } }];\n  } catch (e) {\n    const b = e && ((e.cause && e.cause.response && e.cause.response.data) || (e.response && e.response.body) || (e.context && e.context.data));\n    let d = ''; if (b) { try { d = ' ' + JSON.stringify(b.error || b); } catch (x) {} }\n    return fail('graph', scrub(((e && e.message) || String(e)) + d));\n  }\n})();\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        208
+      ],
+      "id": "2865c7fa-4675-4e9d-bf13-caf962528161",
+      "name": "Post to Instagram"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Post": {
+      "main": [
+        [
+          {
+            "node": "Fetch Post from Directus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Post from Directus": {
+      "main": [
+        [
+          {
+            "node": "Extract Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Post": {
+      "main": [
+        [
+          {
+            "node": "Route by Platform",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark as Published": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Platform": {
+      "main": [
+        [
+          {
+            "node": "Get Brand IG Credentials",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Brand IG Credentials": {
+      "main": [
+        [
+          {
+            "node": "Post to Instagram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Instagram": {
+      "main": [
+        [
+          {
+            "node": "Mark as Published",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "51934940-d06c-4da4-ab70-aced25947043",
+  "activeVersionId": "51934940-d06c-4da4-ab70-aced25947043",
+  "versionCounter": 86,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-07-31T15:46:53.939Z",
+      "createdAt": "2026-07-31T15:46:53.939Z",
+      "role": "workflow:owner",
+      "workflowId": "XY3Rv5ZTZozR0EZA",
+      "projectId": "ejXSbjnDrI7QkLSL",
+      "project": {
+        "updatedAt": "2026-06-14T08:42:49.797Z",
+        "createdAt": "2026-06-09T17:39:19.276Z",
+        "id": "ejXSbjnDrI7QkLSL",
+        "name": "steve mines <elevateminesholdings@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "9cef2296-a995-44a2-b585-a9119223e1d9"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

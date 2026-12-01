@@ -1,0 +1,38 @@
+{
+  "name": "Publish to Buffer or Custom Webhook",
+  "description": "Sends new or updated Directus items to the publisher service.",
+  "status": "active",
+  "trigger": {
+    "type": "event",
+    "options": {
+      "events": ["items.create", "items.update"],
+      "collections": ["posts"]
+    }
+  },
+  "operations": [
+    {
+      "id": "send_to_publisher",
+      "name": "Send to Publisher Service",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "http://publisher:8787/publish",
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Shared-Secret": "{{ $env.SHARED_SECRET }}"
+        },
+        "body": {
+          "data": {
+            "id": "{{ $trigger.payload.id }}",
+            "title": "{{ $trigger.payload.title }}",
+            "content": "{{ $trigger.payload.content }}",
+            "slug": "{{ $trigger.payload.slug }}",
+            "url": "{{ $trigger.payload.url }}",
+            "publisher": "{{ $trigger.payload.publisher }}",
+            "publisher_webhook_url": "{{ $trigger.payload.publisher_webhook_url }}"
+          }
+        }
+      }
+    }
+  ]
+}

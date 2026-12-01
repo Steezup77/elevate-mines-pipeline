@@ -1,0 +1,7 @@
+em-export-helper-exporter-1	docker:27-cli	Up 31 seconds
+openclaw-ywtg-openclaw-1	ghcr.io/hostinger/hvps-openclaw:latest	Up 4 weeks
+n8n-n8n-1	n8nio/n8n:latest	Up 4 weeks
+directus	directus/directus:latest	Up 4 weeks
+publisher	publisher-stack-publisher	Up 4 weeks
+caddy	caddy:2	Up 4 weeks
+n8n-postgres-1	postgres:16-alpine	Up 6 weeks

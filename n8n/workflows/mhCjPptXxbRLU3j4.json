@@ -1,0 +1,196 @@
+{
+  "updatedAt": "2026-10-11T10:18:30.550Z",
+  "createdAt": "2026-09-12T09:06:57.908Z",
+  "id": "mhCjPptXxbRLU3j4",
+  "name": "ROUTER - Image Fallback",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nreturn [{ json: { prompt: body.prompt || \"hello\", brand: body.brand || \"Test\" } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "c36fcc15-af0f-41f5-8a8e-1ac4376133f6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "6ca0948e-28f3-4942-a5a6-33506a850a3b",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\n\nreturn [{ json: {\n  success: raw.success,\n  image_url: raw.image_url,\n  used_model: raw.used_model,\n  brand: raw.brand,\n  attempt_number: raw.attempt_number,\n  cost_alert: raw.cost_alert,\n  error: raw.error\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        0
+      ],
+      "id": "827d5161-df81-484d-abba-dd9b2cc4a3e5",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prompt = $input.item.json.prompt;\nconst brand = $input.item.json.brand;\nconst SERVICE = 'http://172.19.0.1:3020/generate';\ntry {\n  const r = await this.helpers.httpRequest({ method: 'POST', url: SERVICE, headers: { 'Content-Type': 'application/json' }, body: { prompt: prompt, brand: brand }, json: true, timeout: 170000 });\n  if (r && r.success && r.image_url) {\n    return [{ json: { success: true, image_url: r.image_url, used_model: r.used_model, attempt_number: ((r.attempts || []).length + 1), total_providers: 2, cost_alert: false, brand: brand, error: null } }];\n  }\n  return [{ json: { success: false, image_url: null, used_model: null, brand: brand, error: (r && r.error) || 'IMAGE_SERVICE_FAILED', attempts: (r && r.attempts) || [] } }];\n} catch (err) {\n  return [{ json: { success: false, image_url: null, used_model: null, brand: brand, error: 'IMAGE_SERVICE_UNREACHABLE', attempts: [{ provider: 'image-service', error: String((err && err.message) || err).slice(0, 200) }] } }];\n}\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "8e977585-191f-41ca-a039-e3e4c7f7fd74",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nif (!data.error && !data.cost_alert) {\n  return [];\n}\n\nconst chatId = $env.TELEGRAM_CHAT_ID;\nconst token = $env.TELEGRAM_BOT_TOKEN;\n\nlet message = \"\";\nif (data.error) {\n  message = `🔴 ALL PROVIDERS FAILED\\nBrand: ${data.brand}\\nError: ${data.error}`;\n} else if (data.cost_alert) {\n  message = `🟡 Cost alert: fell back to provider #${data.attempt_number} (${data.used_model})\\nBrand: ${data.brand}`;\n}\n\nawait this.helpers.httpRequest({\n  method: \"POST\",\n  url: `https://api.telegram.org/bot${token}/sendMessage`,\n  body: { chat_id: chatId, text: message },\n  json: true\n});\n\nreturn [{ json: { alerted: true, message } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        176
+      ],
+      "id": "ed5aabb9-ed14-4cff-bc49-742682add2c7",
+      "name": "Telegram Alert"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "image-generate",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ffc95c6a-9af5-4dea-a04a-74030ad1f6b5",
+      "name": "image-generate",
+      "webhookId": "f9b59deb-53a7-44d1-bb72-d67955ef1ccb"
+    }
+  ],
+  "connections": {
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Telegram Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Alert": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "image-generate": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "6b183ac4-5fe6-40cf-91ec-eff6ed320ec1",
+  "activeVersionId": "6b183ac4-5fe6-40cf-91ec-eff6ed320ec1",
+  "versionCounter": 11,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-09-12T09:06:57.908Z",
+      "createdAt": "2026-09-12T09:06:57.908Z",
+      "role": "workflow:owner",
+      "workflowId": "mhCjPptXxbRLU3j4",
+      "projectId": "ejXSbjnDrI7QkLSL",
+      "project": {
+        "updatedAt": "2026-06-14T08:42:49.797Z",
+        "createdAt": "2026-06-09T17:39:19.276Z",
+        "id": "ejXSbjnDrI7QkLSL",
+        "name": "steve mines <elevateminesholdings@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "9cef2296-a995-44a2-b585-a9119223e1d9"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

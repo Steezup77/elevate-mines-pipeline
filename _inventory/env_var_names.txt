@@ -1,0 +1,23 @@
+== /host/root/publisher-stack/.env
+BUFFER_TOKEN=<redacted>
+BUFFER_PROFILE_IDS=<redacted>
+CUSTOM_WEBHOOK_URL=<redacted>
+SHARED_SECRET=<redacted>
+KEY=<redacted>
+SECRET=<redacted>
+PUBLIC_URL=<redacted>
+ADMIN_EMAIL=<redacted>
+ADMIN_PASSWORD=<redacted>
+ADMIN_TOKEN=<redacted>
+== /host/docker/n8n/.env
+
+== /host/docker/openclaw-ywtg/.env
+PORT=<redacted>
+TZ=<redacted>
+OPENCLAW_GATEWAY_TOKEN=<redacted>
+ANTHROPIC_API_KEY=<redacted>
+OPENAI_API_KEY=<redacted>
+GEMINI_API_KEY=<redacted>
+XAI_API_KEY=<redacted>
+OXYLABS_AISTUDIO_API_KEY=<redacted>
+TRAEFIK_HOST=<redacted>

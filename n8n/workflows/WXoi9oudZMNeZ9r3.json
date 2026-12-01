@@ -1,0 +1,241 @@
+{
+  "updatedAt": "2026-10-31T10:00:23.599Z",
+  "createdAt": "2026-07-27T08:16:04.906Z",
+  "id": "WXoi9oudZMNeZ9r3",
+  "name": "A - Trend Scraper",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "return [\n  { json: { brand_id: 'sniq-creative',       name: 'Sniq Creative',       keyword: 'sports graphics motion design',  subreddit: 'graphic_design'    } },\n  { json: { brand_id: '4dbread',             name: '4DBREAD',             keyword: '3D text video motion graphics',  subreddit: 'VideoEditing'      } },\n  { json: { brand_id: 'steveminescreative',  name: 'Steveminescreative',  keyword: 'creative director art direction', subreddit: 'graphic_design'   } },\n  { json: { brand_id: 'minesygee',           name: 'Minesygee',           keyword: 'contemporary art artist process', subreddit: 'Art'              } }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e2f2de03-40e7-4780-a86e-dc2f1e26dd98",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "7d3a46fa-2393-4b77-9ae9-320c50d62dd9",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e91adc84-52b9-47e2-96bb-c9114e198188",
+      "name": "Brand Keywords"
+    },
+    {
+      "parameters": {
+        "jsCode": "const brand = $('Loop Over Items').first().json;\nconst id = String(brand.brand_id || '').replace(/^=/, '').trim();\nconst DIRECTUS = '<REDACTED:PUBLIC_URL>';\n\nconst QUERIES = {\n  'sniq-creative': ['sports branding design', 'football kit design', 'sports motion graphics'],\n  '4dbread': ['3D text video effect', 'AI video generation'],\n  'steveminescreative': ['creative direction design', 'art direction'],\n  'minesygee': ['contemporary art painting', 'artist studio process']\n};\nconst HN_WORDS = {\n  'sniq-creative': ['design', 'graphics', 'brand', 'motion', 'typography'],\n  '4dbread': ['video', '3d', 'ai', 'animation', 'render'],\n  'steveminescreative': ['design', 'creative', 'brand', 'typography', 'ux'],\n  'minesygee': ['art', 'paint', 'artist', 'drawing', 'museum']\n};\nconst BAD = /\\b(best|top \\d+|for sale|buy|deal|deals|discount|coupon|laptop|laptops|price|review|vs\\.?|how to buy|shop)\\b|\\b\\d+ best\\b/i;\nconst BLOCK = {\n  'sniq-creative': /\\b(ncaa|college|cfb|nfl|nba|mlb|nhl|fantasy|betting|odds|picks|prediction|predictions|score|scores|recap|standings|playoff|playoffs|quarterback|touchdown|transfer portal|injury|injured|coach|coaches|rankings|week \\d+)\\b/i\n};\nconst TOPIC = {\n  'sniq-creative': ['sport', 'football', 'soccer', 'matchday', 'club', 'league', 'motion', 'graphic', 'brand', 'identity', 'design'],\n  '4dbread': ['3d', 'video', 'ai', 'animation', 'text', 'motion', 'render', 'cinematic', 'vfx', 'flux'],\n  'steveminescreative': ['creative director', 'art direction', 'design', 'branding', 'editorial', 'magazine', 'studio', 'career'],\n  'minesygee': ['paint', 'painter', 'artist', 'exhibition', 'gallery', 'museum', 'studio', 'drawing', 'sculpture', 'biennale']\n};\nconst MUST = {\n  'sniq-creative': ['design', 'designer', 'graphic', 'motion', 'branding', 'brand', 'identity', 'logo', 'kit', 'jersey', 'typography', 'poster', 'visual', 'animation', 'creative', 'illustration']\n};\nconst SPORT = {\n  'sniq-creative': ['sport', 'football', 'soccer', 'matchday', 'club', 'jersey', 'stadium', 'league', 'athlete', 'esports']\n};\n\nconst esc = (w) => w.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst hasWord = (text, w) => new RegExp('\\\\b' + esc(w) + '(s|es)?\\\\b', 'i').test(text);\n\nconst get = async (url) => {\n  try {\n    return String(await this.helpers.httpRequest({\n      method: 'GET', url, headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 20000, json: false\n    }));\n  } catch (e) { return ''; }\n};\nconst decode = (s) => String(s || '')\n  .replace(/<!\\[CDATA\\[|\\]\\]>/g, '')\n  .replace(/&amp;/g, '&').replace(/&quot;/g, '\"').replace(/&#39;/g, \"'\")\n  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();\nconst lc = (s) => String(s || '').toLowerCase();\n\nlet seen = [];\ntry {\n  const token = $env.DIRECTUS_TOKEN;\n  if (token) {\n    const res = await this.helpers.httpRequest({\n      method: 'GET',\n      url: DIRECTUS + '/items/trend_data?limit=80&sort=-id&fields=keyword&filter[brand_id][_contains]=' + encodeURIComponent(id),\n      headers: { Authorization: 'Bearer ' + token }, json: true, timeout: 15000\n    });\n    seen = (res.data || []).map(r => lc(String(r.keyword || '').replace(/^=/, '')));\n  }\n} catch (e) {}\n\nconst cands = [];\nfor (const q of (QUERIES[id] || [])) {\n  const xml = await get('https://news.google.com/rss/search?q=' + encodeURIComponent(q + ' when:7d') + '&hl=en-US&gl=US&ceid=US:en');\n  const re = /<item>[\\s\\S]*?<title>([\\s\\S]*?)<\\/title>/g;\n  let m, rank = 0;\n  while ((m = re.exec(xml)) && rank < 8) {\n    let t = decode(m[1]);\n    const cut = t.lastIndexOf(' - ');\n    if (cut > 20) t = t.slice(0, cut);\n    cands.push({ keyword: t, source: 'google_news', score: 90 - rank * 3 });\n    rank++;\n  }\n}\n\ntry {\n  const hn = JSON.parse(await get('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=40'));\n  for (const h of (hn.hits || [])) {\n    const t = String(h.title || '');\n    const words = lc(t).split(/[^a-z0-9]+/);\n    if ((HN_WORDS[id] || []).some(w => words.includes(w))) {\n      cands.push({ keyword: t, source: 'hacker_news', score: Math.min(99, 60 + Math.round((h.points || 0) / 20)) });\n    }\n  }\n} catch (e) {}\n\nconst gate = MUST[id] || TOPIC[id] || [];\nconst fresh = cands\n  .filter(c => c.keyword && !seen.includes(lc(c.keyword)) && !BAD.test(c.keyword))\n  .filter(c => !(BLOCK[id] && BLOCK[id].test(c.keyword)))\n  .filter(c => gate.some(w => hasWord(c.keyword, w)))\n  .filter(c => !SPORT[id] || SPORT[id].some(w => hasWord(c.keyword, w)))\n  .map(c => {\n    const hits = (TOPIC[id] || []).filter(w => hasWord(c.keyword, w)).length;\n    return { ...c, score: Math.min(99, c.score + hits * 3), hits };\n  });\nfresh.sort((a, b) => b.score - a.score);\n\nconst pick = fresh[0] || { keyword: brand.keyword || '', source: 'fallback', score: 10 };\n\nreturn [{ json: {\n  brand_id: id,\n  brand_name: brand.name,\n  keyword: pick.keyword,\n  source: pick.source,\n  score: pick.score\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        0
+      ],
+      "id": "273a8220-724a-4606-a38c-cd80b097bc89",
+      "name": "Parse Trends"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "<REDACTED:PUBLIC_URL>/items/trend_data",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.DIRECTUS_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ brand_id: $json.brand_id, keyword: $json.keyword, platform_source: $json.source, score: $json.score, used: false, captured_at: $now.toISO() }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "62bd6db9-6a90-4173-b4fd-dde9ecb00ad2",
+      "name": "Save Trend"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5678/webhook/ai-generate",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "type",
+              "value": "text"
+            },
+            {
+              "name": "prompt",
+              "value": "={{ 'List 3 trending topics in ' + $json.keyword + ' niche. Return only: [\"topic1\",\"topic2\",\"topic3\"]' }}"
+            },
+            {
+              "name": "brand",
+              "value": "=={{ $json.name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "793dbb57-a7a7-4c9c-972a-610e38e666c0",
+      "name": "Webhook",
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brand Keywords": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Trends": {
+      "main": [
+        [
+          {
+            "node": "Save Trend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Trend": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parse Trends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "staticData": {
+    "node:Brand Keywords": {
+      "recurrenceRules": [
+        301
+      ]
+    }
+  },
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "b278a29e-c643-414d-82df-0a398e0d1e65",
+  "activeVersionId": "b278a29e-c643-414d-82df-0a398e0d1e65",
+  "versionCounter": 61,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-07-27T08:16:04.906Z",
+      "createdAt": "2026-07-27T08:16:04.906Z",
+      "role": "workflow:owner",
+      "workflowId": "WXoi9oudZMNeZ9r3",
+      "projectId": "ejXSbjnDrI7QkLSL",
+      "project": {
+        "updatedAt": "2026-06-14T08:42:49.797Z",
+        "createdAt": "2026-06-09T17:39:19.276Z",
+        "id": "ejXSbjnDrI7QkLSL",
+        "name": "steve mines <elevateminesholdings@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "9cef2296-a995-44a2-b585-a9119223e1d9"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version b278a29e",
+    "description": ""
+  }
+}

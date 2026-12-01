@@ -1,0 +1,281 @@
+{
+  "updatedAt": "2026-11-09T09:30:41.818Z",
+  "createdAt": "2026-07-25T10:55:42.041Z",
+  "id": "T2oPYMk0mKR5fxHr",
+  "name": "B - Content Engine",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f0eaed44-6cee-4d99-9802-9a59db351e9d",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const DIRECTUS = '<REDACTED:PUBLIC_URL>';\n\nconst brands = [\n  {\n    id: \"sniq-creative\",\n    dbid: 1,\n    name: \"Sniq Design\",\n    niche: \"creative_agency\",\n    tone: \"Bold sports graphics agency. Speak to designers and sports brands. Show mastery and technical expertise.\",\n    video_style: \"Dynamic sports motion graphics, bold typography, neon on dark backgrounds, fast cuts.\",\n    keywords: [\"sports graphics\", \"motion design\", \"brand identity\", \"AI design tools\"],\n    website: \"https://sniqdesign-website.vercel.app/\",\n    platforms: [\"instagram\", \"tiktok\", \"youtube\", \"linkedin\"]\n  },\n  {\n    id: \"4dbread\",\n    dbid: 2,\n    name: \"4DBREAD\",\n    niche: \"creative_tech\",\n    tone: \"3D text video technology. Speak to video creators hungry for a competitive edge. Show what is possible.\",\n    video_style: \"3D text floating through scenes, cinematic depth, photorealistic environments with typographic elements.\",\n    keywords: [\"3D text video\", \"motion graphics\", \"video production\", \"AI video\"],\n    website: \"https://4dbread-website.vercel.app/\",\n    platforms: [\"tiktok\", \"youtube\", \"instagram\", \"x\"]\n  },\n  {\n    id: \"steveminescreative\",\n    dbid: 3,\n    name: \"Steveminescreative\",\n    niche: \"creative_director\",\n    tone: \"Personal brand of a creative director with 25 years experience. Authoritative, generous with knowledge. Mentorship energy.\",\n    video_style: \"Intimate documentary style, close-up of hands creating, warm natural light, master studio feel.\",\n    keywords: [\"creative direction\", \"design career\", \"art direction\", \"creative industry\"],\n    website: \"https://steveminescreative.vercel.app/\",\n    platforms: [\"instagram\", \"youtube\", \"linkedin\", \"substack\"]\n  },\n  {\n    id: \"minesygee\",\n    dbid: 4,\n    name: \"Minesygee\",\n    niche: \"artist\",\n    tone: \"Raw hands-on artist. The work speaks first. Authentic unfiltered creative expression. Real studio, real mess, real beauty.\",\n    video_style: \"Hands at work painting and drawing, close-up textures, paint drips, raw energy, real studio.\",\n    keywords: [\"hands on art\", \"artist process\", \"contemporary art\", \"art making\"],\n    website: \"https://minesygee-website.vercel.app/\",\n    platforms: [\"instagram\", \"tiktok\", \"youtube\", \"pinterest\"]\n  }\n];\n\nconst token = $env.DIRECTUS_TOKEN;\nconst headers = { Authorization: 'Bearer ' + token };\n\nconst extra = {};\ntry {\n  if (token) {\n    const res = await this.helpers.httpRequest({\n      method: 'GET',\n      url: DIRECTUS + '/items/brands?fields=id,voice_notes,example_posts&limit=-1',\n      headers, json: true, timeout: 15000\n    });\n    for (const r of (res.data || [])) extra[r.id] = r;\n  }\n} catch (e) {}\n\nconst trendByBrand = {};\ntry {\n  if (token) {\n    const res = await this.helpers.httpRequest({\n      method: 'GET',\n      url: DIRECTUS + '/items/trend_data?fields=id,brand_id,keyword,score&sort=-score,-id&limit=200'\n        + '&filter%5Bused%5D%5B_eq%5D=false'\n        + '&filter%5Bplatform_source%5D%5B_in%5D=google_news,hacker_news',\n      headers, json: true, timeout: 15000\n    });\n    for (const r of (res.data || [])) {\n      const bid = String(r.brand_id || '').replace(/^=/, '').trim();\n      if (!trendByBrand[bid]) trendByBrand[bid] = r;\n    }\n  }\n} catch (e) {}\n\nconst asText = (v) => Array.isArray(v) ? v.join(' | ')\n  : (v && typeof v === 'object') ? JSON.stringify(v)\n  : String(v || '').trim();\n\nreturn brands.map(b => {\n  const x = extra[b.dbid] || {};\n  const t = trendByBrand[b.id] || {};\n  return { json: {\n    ...b,\n    voice_notes: asText(x.voice_notes),\n    example_posts: asText(x.example_posts),\n    trend: t.keyword ? String(t.keyword).replace(/^=/, '') : '',\n    trend_id: t.id || null\n  } };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "d73fe6d7-e531-48b8-bf14-e09d015ab0de",
+      "name": "Load brands"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "74309015-4537-4ba3-9e99-9a5d4018c58e",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5678/webhook/ai-generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'text', prompt: 'You are the social media manager for ' + $json.name + '. Brand tone: ' + $json.tone + '.' + ($json.voice_notes ? ' Voice notes: ' + $json.voice_notes + '.' : '') + ($json.example_posts ? ' Example posts in this brand voice (match the style, never copy them): ' + $json.example_posts + '.' : '') + ($json.trend ? ' Current topic in the news: \"' + $json.trend + '\". Use it only as an angle: connect it to what this brand does, never copy its wording, and do not invent any facts, names or numbers about it beyond what the headline says. Write three separate posts inspired by it.' : ' Write three separate posts about: ' + $json.keywords[0] + '.') + ' Reply with ONLY one JSON object and nothing else: no code fences, no commentary, no markdown, no asterisks. Use exactly these keys: {\"instagram\": \"caption under 300 characters that ends with exactly 5 hashtags\", \"x\": \"post under 270 characters with at most 2 hashtags\", \"tiktok\": \"one-sentence video hook under 150 characters\"}. Plain text only inside the values, no line breaks.', brand: $json.name }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "79265d9b-2d7d-423e-9d64-1c2ef1bf80be",
+      "name": "Call AI Router"
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResponse = $input.first().json;\nconst brand = $('Loop Over Items').first().json;\n\nconst raw = String(aiResponse.result || '');\nconst clean = (s) => String(s || '').replace(/\\*\\*/g, '').replace(/\\\\n/g, '\\n').replace(/\\\\\"/g, '\"').trim();\nlet ig = '', xp = '', tt = '';\ntry {\n  const t = raw.replace(/```json|```/gi, '');\n  const a = t.indexOf('{'), b = t.lastIndexOf('}');\n  const j = JSON.parse(t.slice(a, b + 1));\n  ig = clean(j.instagram); xp = clean(j.x); tt = clean(j.tiktok);\n} catch (e) {\n  const g = (re) => { const m = raw.match(re); return m ? clean(m[1]) : ''; };\n  ig = g(/\"instagram\"\\s*:\\s*\"([\\s\\S]*?)\"\\s*,\\s*\"x\"\\s*:/);\n  xp = g(/\"x\"\\s*:\\s*\"([\\s\\S]*?)\"\\s*,\\s*\"tiktok\"\\s*:/);\n  tt = g(/\"tiktok\"\\s*:\\s*\"([\\s\\S]*?)\"\\s*\\}/);\n}\nlet parsedOk = true;\nif (!(ig && xp && tt)) {\n  parsedOk = false;\n  const note = '⚠️ PARSE FAILED - reject and regenerate: ' + clean(raw).replace(/\\s+/g, ' ').slice(0, 150);\n  ig = note; xp = note; tt = note;\n}\nig = ig.slice(0, 2200);\nxp = xp.slice(0, 280);\n\nconst slug = (brand.keywords[0] || brand.niche).replace(/\\s+/g, '-').toLowerCase();\nconst utm  = brand.website + '?utm_source=social&utm_medium=post&utm_campaign=' + slug;\n\nconst scheduleHours = { creative_agency: 9, creative_tech: 10, creative_director: 14, artist: 18 };\nconst hourToUse = scheduleHours[brand.niche] || 10;\nconst scheduleDate = new Date();\nscheduleDate.setHours(hourToUse, 0, 0, 0);\nconst scheduleISO = scheduleDate.toISOString();\n\nconst SCENES = {\n  'sniq-creative': [\n    'a striker mid-shot under floodlights',\n    'a derby night goal celebration',\n    'a cup final player in full stride',\n    'a matchday crowd under stadium lights'\n  ],\n  '4dbread': [\n    'a stadium pitch at night',\n    'a city street at dusk',\n    'a grass field at sunrise',\n    'a rooftop overlooking a city'\n  ],\n  'steveminescreative': [\n    'a printed magazine spread on a light desk',\n    'a moodboard flat-lay with pinned photos and paper textures',\n    'a book cover layout mockup',\n    'a tablet showing an app interface'\n  ],\n  'minesygee': [\n    'a tabletop with bold black brush strokes on white paper and paint tubes',\n    'a macro close-up of thick impasto paint swirls',\n    'liquid paint frozen mid-splash',\n    'watercolour pans and brushes on a wooden table'\n  ]\n};\nconst list = SCENES[brand.id] || brand.keywords;\nconst subject = list[new Date().getDate() % list.length];\n\nlet imageUrl = null;\nlet mediaType = 'none';\ntry {\n  const imgRes = await this.helpers.httpRequest({\n    method: \"POST\",\n    url: \"http://127.0.0.1:5678/webhook/image-generate\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: {\n      type: \"image\",\n      prompt: `A social media image for ${brand.name}. Subject: ${subject}.`,\n      brand: brand.name\n    },\n    json: true,\n    timeout: 170000\n  });\n  if (imgRes.success && imgRes.image_url) {\n    imageUrl = imgRes.image_url;\n    mediaType = 'image';\n  }\n} catch (err) {\n  imageUrl = null;\n  mediaType = 'none';\n}\n\nif (parsedOk && brand.trend_id) {\n  try {\n    await this.helpers.httpRequest({\n      method: 'PATCH',\n      url: '<REDACTED:PUBLIC_URL>/items/trend_data/' + brand.trend_id,\n      headers: { Authorization: 'Bearer ' + $env.DIRECTUS_TOKEN },\n      body: { used: true },\n      json: true,\n      timeout: 15000\n    });\n  } catch (err) {}\n}\n\nreturn [\n  { json: { brand_id: brand.id, platform: 'instagram', caption: ig, status: 'draft', utm_link: utm, scheduled_at: scheduleISO, media_type: mediaType, media_url: imageUrl } },\n  { json: { brand_id: brand.id, platform: 'x',         caption: xp, status: 'draft', utm_link: utm, scheduled_at: scheduleISO, media_type: mediaType, media_url: imageUrl } },\n  { json: { brand_id: brand.id, platform: 'tiktok',    caption: tt, status: 'draft', utm_link: utm, scheduled_at: scheduleISO, media_type: mediaType, media_url: imageUrl } }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        0
+      ],
+      "id": "0efdb517-dd34-45dd-bd8f-94ec0a57c7d8",
+      "name": "Parse and Save"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "<REDACTED:PUBLIC_URL>/items/content_queue",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.DIRECTUS_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "brand_id",
+              "value": "={{ $json.brand_id }}"
+            },
+            {
+              "name": "platform",
+              "value": "={{ $json.platform }}"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $json.caption }}"
+            },
+            {
+              "name": "status",
+              "value": "draft"
+            },
+            {
+              "name": "utm_link",
+              "value": "={{ $json.utm_link }}"
+            },
+            {
+              "name": "media_type",
+              "value": "={{ $json.media_type }}"
+            },
+            {
+              "name": "media_url",
+              "value": "={{ $json.media_url }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1008,
+        0
+      ],
+      "id": "7631d5b8-b5b9-4891-b420-139b294b435d",
+      "name": "Save to Directus"
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1216,
+        0
+      ],
+      "id": "4bb6f758-163b-4882-ad3f-655c189f0166",
+      "name": "Wait",
+      "webhookId": "752d5787-60d4-4871-980e-0d05699dabae"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Load brands",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load brands": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Call AI Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call AI Router": {
+      "main": [
+        [
+          {
+            "node": "Parse and Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse and Save": {
+      "main": [
+        [
+          {
+            "node": "Save to Directus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Directus": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "staticData": {
+    "node:Schedule Trigger": {
+      "recurrenceRules": []
+    }
+  },
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "35bc0c0c-232b-4c1b-b2d4-31dac7600f5b",
+  "activeVersionId": "35bc0c0c-232b-4c1b-b2d4-31dac7600f5b",
+  "versionCounter": 152,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-07-25T10:55:42.041Z",
+      "createdAt": "2026-07-25T10:55:42.041Z",
+      "role": "workflow:owner",
+      "workflowId": "T2oPYMk0mKR5fxHr",
+      "projectId": "ejXSbjnDrI7QkLSL",
+      "project": {
+        "updatedAt": "2026-06-14T08:42:49.797Z",
+        "createdAt": "2026-06-09T17:39:19.276Z",
+        "id": "ejXSbjnDrI7QkLSL",
+        "name": "steve mines <elevateminesholdings@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "9cef2296-a995-44a2-b585-a9119223e1d9"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version 35bc0c0c",
+    "description": ""
+  }
+}

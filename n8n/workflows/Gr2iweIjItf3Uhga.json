@@ -1,0 +1,196 @@
+{
+  "updatedAt": "2026-10-09T08:26:39.750Z",
+  "createdAt": "2026-07-24T09:20:06.120Z",
+  "id": "Gr2iweIjItf3Uhga",
+  "name": "ROUTER - AI Fallback",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-generate",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9551cf84-aea1-4319-8ac2-f4c17b04b5b4",
+      "name": "Webhook",
+      "webhookId": "76ae77e4-c061-4de4-bff5-32b38d740fe1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nreturn [{ json: { prompt: body.prompt || \"hello\", brand: body.brand || \"Test\" } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "8ba1949f-2f4d-40ba-9fa3-2faf2633fbd9",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "d0893ba8-6273-416d-b3c0-5ffc9168bda0",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\n\nreturn [{ json: {\n  success: raw.success,\n  result: raw.result,\n  used_model: raw.used_model,\n  brand: raw.brand,\n  attempt_number: raw.attempt_number,\n  cost_alert: raw.cost_alert,\n  error: raw.error\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        0
+      ],
+      "id": "81a5809a-cfb2-4ad6-920f-1ba5ce08c75e",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prompt = $input.item.json.prompt;\nconst brand = $input.item.json.brand;\n\nconst providers = [\n  {\n    name: \"groq-gpt-oss-120b\",\n    call: async () => {\n      const res = await this.helpers.httpRequest({\n        method: \"POST\",\n        url: \"https://api.groq.com/openai/v1/chat/completions\",\n        headers: { \"Authorization\": `Bearer ${$env.GROQ_API_KEY}`, \"Content-Type\": \"application/json\" },\n        body: { model: \"openai/gpt-oss-120b\", messages: [{ role: \"user\", content: prompt }] },\n        json: true, timeout: 15000\n      });\n      return res.choices?.[0]?.message?.content;\n    }\n  },\n  {\n    name: \"deepseek-chat\",\n    call: async () => {\n      const res = await this.helpers.httpRequest({\n        method: \"POST\",\n        url: \"https://api.deepseek.com/chat/completions\",\n        headers: { \"Authorization\": `Bearer ${$env.DEEPSEEK_API_KEY}`, \"Content-Type\": \"application/json\" },\n        body: { model: \"deepseek-chat\", messages: [{ role: \"user\", content: prompt }] },\n        json: true, timeout: 15000\n      });\n      return res.choices?.[0]?.message?.content;\n    }\n  },\n  {\n    name: \"mistral-small\",\n    call: async () => {\n      const res = await this.helpers.httpRequest({\n        method: \"POST\",\n        url: \"https://api.mistral.ai/v1/chat/completions\",\n        headers: { \"Authorization\": `Bearer ${$env.MISTRAL_API_KEY}`, \"Content-Type\": \"application/json\" },\n        body: { model: \"mistral-small-latest\", messages: [{ role: \"user\", content: prompt }] },\n        json: true, timeout: 15000\n      });\n      return res.choices?.[0]?.message?.content;\n    }\n  },\n  {\n    name: \"mistral-large\",\n    call: async () => {\n      const res = await this.helpers.httpRequest({\n        method: \"POST\",\n        url: \"https://api.mistral.ai/v1/chat/completions\",\n        headers: { \"Authorization\": `Bearer ${$env.MISTRAL_API_KEY}`, \"Content-Type\": \"application/json\" },\n        body: { model: \"mistral-large-latest\", messages: [{ role: \"user\", content: prompt }] },\n        json: true, timeout: 15000\n      });\n      return res.choices?.[0]?.message?.content;\n    }\n  },\n  {\n    name: \"gemini-flash\",\n    call: async () => {\n      const res = await this.helpers.httpRequest({\n        method: \"POST\",\n        url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${$env.GEMINI_API_KEY}`,\n        headers: { \"Content-Type\": \"application/json\" },\n        body: { contents: [{ parts: [{ text: prompt }] }] },\n        json: true, timeout: 15000\n      });\n      return res.candidates?.[0]?.content?.parts?.[0]?.text;\n    }\n  },\n  {\n    name: \"gemini-1.5-flash\",\n    call: async () => {\n      const res = await this.helpers.httpRequest({\n        method: \"POST\",\n        url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${$env.GEMINI_API_KEY}`,\n        headers: { \"Content-Type\": \"application/json\" },\n        body: { contents: [{ parts: [{ text: prompt }] }] },\n        json: true, timeout: 15000\n      });\n      return res.candidates?.[0]?.content?.parts?.[0]?.text;\n    }\n  },\n  {\n    name: \"openai-gpt-4o-mini\",\n    call: async () => {\n      const res = await this.helpers.httpRequest({\n        method: \"POST\",\n        url: \"https://api.openai.com/v1/chat/completions\",\n        headers: { \"Authorization\": `Bearer ${$env.OPENAI_API_KEY}`, \"Content-Type\": \"application/json\" },\n        body: { model: \"gpt-4o-mini\", messages: [{ role: \"user\", content: prompt }] },\n        json: true, timeout: 15000\n      });\n      return res.choices?.[0]?.message?.content;\n    }\n  },\n  {\n    name: \"openai-gpt-4o\",\n    call: async () => {\n      const res = await this.helpers.httpRequest({\n        method: \"POST\",\n        url: \"https://api.openai.com/v1/chat/completions\",\n        headers: { \"Authorization\": `Bearer ${$env.OPENAI_API_KEY}`, \"Content-Type\": \"application/json\" },\n        body: { model: \"gpt-4o\", messages: [{ role: \"user\", content: prompt }] },\n        json: true, timeout: 15000\n      });\n      return res.choices?.[0]?.message?.content;\n    }\n  },\n  {\n    name: \"anthropic-haiku\",\n    call: async () => {\n      const res = await this.helpers.httpRequest({\n        method: \"POST\",\n        url: \"https://api.anthropic.com/v1/messages\",\n        headers: { \"x-api-key\": $env.ANTHROPIC_API_KEY, \"anthropic-version\": \"2023-06-01\", \"Content-Type\": \"application/json\" },\n        body: { model: \"claude-3-5-haiku-latest\", max_tokens: 1024, messages: [{ role: \"user\", content: prompt }] },\n        json: true, timeout: 15000\n      });\n      return res.content?.[0]?.text;\n    }\n  },\n  {\n    name: \"anthropic-sonnet\",\n    call: async () => {\n      const res = await this.helpers.httpRequest({\n        method: \"POST\",\n        url: \"https://api.anthropic.com/v1/messages\",\n        headers: { \"x-api-key\": $env.ANTHROPIC_API_KEY, \"anthropic-version\": \"2023-06-01\", \"Content-Type\": \"application/json\" },\n        body: { model: \"claude-sonnet-4-5\", max_tokens: 1024, messages: [{ role: \"user\", content: prompt }] },\n        json: true, timeout: 15000\n      });\n      return res.content?.[0]?.text;\n    }\n  }\n];\n\nconst attempts = [];\n\nfor (let i = 0; i < providers.length; i++) {\n  const p = providers[i];\n  try {\n    const content = await p.call();\n    if (content) {\n      return [{\n        json: {\n          success: true,\n          result: content,\n          used_model: p.name,\n          attempt_number: i + 1,\n          total_providers: providers.length,\n          cost_alert: (i + 1) > providers.length / 2,\n          brand,\n          error: null\n        }\n      }];\n    }\n    attempts.push({ provider: p.name, error: \"no content in response\" });\n  } catch (err) {\n    attempts.push({ provider: p.name, error: err.message });\n  }\n}\n\nreturn [{\n  json: {\n    success: false,\n    result: null,\n    used_model: null,\n    brand,\n    error: \"ALL_PROVIDERS_FAILED\",\n    attempts\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "b6aeaf86-4665-4265-9e72-b3ec9500f10b",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nif (!data.error && !data.cost_alert) {\n  return [];\n}\n\nconst chatId = $env.TELEGRAM_CHAT_ID;\nconst token = $env.TELEGRAM_BOT_TOKEN;\n\nlet message = \"\";\nif (data.error) {\n  message = `🔴 ALL PROVIDERS FAILED\\nBrand: ${data.brand}\\nError: ${data.error}`;\n} else if (data.cost_alert) {\n  message = `🟡 Cost alert: fell back to provider #${data.attempt_number} (${data.used_model})\\nBrand: ${data.brand}`;\n} else {\n  message = `✅ Test alert — Telegram wiring confirmed working.\\nBrand: ${data.brand}`;\n}\n\nreturn this.helpers.httpRequest({\n  method: \"POST\",\n  url: `https://api.telegram.org/bot${token}/sendMessage`,\n  body: { chat_id: chatId, text: message },\n  json: true\n}).then(() => [{ json: { alerted: true, message } }]);\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        176
+      ],
+      "id": "f2b873ed-c12c-42e1-b21d-eb5d8ad752b4",
+      "name": "Telegram Alert"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Telegram Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Alert": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "9ec795d7-1f9e-4316-bf92-0b2f7428fbba",
+  "activeVersionId": "9ec795d7-1f9e-4316-bf92-0b2f7428fbba",
+  "versionCounter": 72,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-07-24T09:20:06.120Z",
+      "createdAt": "2026-07-24T09:20:06.120Z",
+      "role": "workflow:owner",
+      "workflowId": "Gr2iweIjItf3Uhga",
+      "projectId": "ejXSbjnDrI7QkLSL",
+      "project": {
+        "updatedAt": "2026-06-14T08:42:49.797Z",
+        "createdAt": "2026-06-09T17:39:19.276Z",
+        "id": "ejXSbjnDrI7QkLSL",
+        "name": "steve mines <elevateminesholdings@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "9cef2296-a995-44a2-b585-a9119223e1d9"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

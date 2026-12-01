@@ -1,0 +1,30 @@
+services:
+  publisher:
+    build: ./publisher
+    container_name: publisher
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"
+    env_file:
+      - .env
+    networks:
+      - directus_network
+
+  directus:
+    image: directus/directus:latest
+    container_name: directus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8055:8055"
+    env_file:
+      - .env
+    volumes:
+      - ./uploads:/directus/uploads
+      - ./extensions:/directus/extensions
+      - ./database:/directus/database
+    networks:
+      - directus_network
+
+networks:
+  directus_network:
+    driver: bridge

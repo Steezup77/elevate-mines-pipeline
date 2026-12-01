@@ -1,0 +1,103 @@
+{
+  "updatedAt": "2026-06-14T11:03:33.135Z",
+  "createdAt": "2026-06-14T08:51:42.491Z",
+  "id": "aBeMFumhMJlrzzQm",
+  "name": "My workflow",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "472e44c8-7e61-4aa4-9973-e3f9d9bf718e",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "<REDACTED:PUBLIC_URL>/items/social_posts",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "{\n  \"filter[status][_eq]\": \"queued\",\n  \"sort\": \"scheduled_at\",\n  \"limit\": 5\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "0869fd50-1ddd-4ea5-925c-cdfcab0f5b25",
+      "name": "HTTP Request"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "staticData": {
+    "node:Schedule Trigger": {
+      "recurrenceRules": []
+    }
+  },
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "456b1ebe-c219-48ba-9be4-27486c5fb623",
+  "activeVersionId": null,
+  "versionCounter": 12,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-06-14T08:51:42.491Z",
+      "createdAt": "2026-06-14T08:51:42.491Z",
+      "role": "workflow:owner",
+      "workflowId": "aBeMFumhMJlrzzQm",
+      "projectId": "ejXSbjnDrI7QkLSL",
+      "project": {
+        "updatedAt": "2026-06-14T08:42:49.797Z",
+        "createdAt": "2026-06-09T17:39:19.276Z",
+        "id": "ejXSbjnDrI7QkLSL",
+        "name": "steve mines <elevateminesholdings@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "9cef2296-a995-44a2-b585-a9119223e1d9"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version 456b1ebe",
+    "description": ""
+  }
+}

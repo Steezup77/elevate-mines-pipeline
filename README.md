@@ -26,13 +26,15 @@ files on the server, which are git-ignored. Placeholders look like `<REDACTED:NA
 - **C - Publisher**: webhook. Fetches the post, routes by platform, posts to Instagram, marks it published.
 - **Telegram approval - Instagram**: the approve/reject buttons.
 
-## Planned additions (work in progress)
-- `render/`: one **edit spec** (JSON) per piece of content, with adapters:
-  - `ffmpeg`: server-side render (fallback, fully automatic)
-  - `premiere`: FCP7 XML sequence, 16:9 and 9:16, imported on the Mac (preferred video route)
-  - `aftereffects`: ExtendScript `.jsx` that builds comps with live text layers
-  - `photoshop`: `.jsx` that fills a PSD template and exports sizes
-  - `figma` / `canva`: bulk-fill templates for static graphics
-- `mac-agent/`: watch-folder runner on the Mac that opens jobs in Premiere, AE or Photoshop.
-- `metrics/`: post-performance store (Directus collections + collectors per platform), feeding
-  back into the Content Engine.
+## Video routes (`render/` + `mac-agent/`)
+- `render/`: **emrender** plans an edit from footage + music + VO and builds it as Premiere XML
+  (preferred), After Effects JSX (live text) or an ffmpeg MP4 (fallback / previews). See `render/README.md`.
+- `mac-agent/`: runs on the Mac with the footage. It takes jobs from Directus `render_jobs` (it creates
+  the collection on first run) or from `~/ElevateMines/render-inbox/*.job.json`, builds them, opens them in
+  Premiere/AE if asked, uploads previews to Directus and sends them to Telegram. Install: `bash mac-agent/install.sh`.
+
+## Still to do
+- Telegram `/video` command and approve buttons for render jobs (bot lives in `server/opt-elevate-mines/bot`)
+- Graphics routes: Photoshop template fill, Figma bulk fill (Canva optional)
+- `metrics/`: post-performance store (Directus collections + daily collectors per platform) feeding the Content Engine
+- Move inline API keys out of `/docker/n8n/docker-compose.yml` into its `.env`, then rotate them

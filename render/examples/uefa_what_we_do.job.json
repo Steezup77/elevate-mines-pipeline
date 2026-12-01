@@ -1,0 +1,32 @@
+{
+  "title": "UEFA What we do 01",
+  "brand": "UEFA",
+  "footage_dir": "/Volumes/My Passport/Videos/xxx",
+  "music": "/Volumes/My Passport/Videos/xxx/Nineteen.mp3",
+  "voiceovers": [
+    "/Volumes/My Passport/Videos/xxx/Voiceover 01.mp3",
+    "/Volumes/My Passport/Videos/xxx/Voiceover 02.mp3",
+    "/Volumes/My Passport/Videos/xxx/Voiceover 03.mp3"
+  ],
+  "routes": "premiere,aftereffects,ffmpeg",
+  "open_in": "premiere",
+  "options": {
+    "formats": ["16x9", "9x16"],
+    "lead_in": 0.8,
+    "vo_gap": 1.0,
+    "breaks": [{"after_vo": 2, "seconds": 10, "tags": ["goal", "celebration"]}],
+    "endcard_seconds": 6,
+    "music_under_vo_db": -10,
+    "match_cuts": [["kids_kick.mp4", "pro_kick.mp4"]],
+    "topics": [
+      {"match": "referee|official", "tags": ["referee"]},
+      {"match": "grassroots|kids|facilities|safe environment", "tags": ["grassroots", "training"]},
+      {"match": "gender|women", "tags": ["women"]},
+      {"match": "everyone|irrespective|inclusion|diversity", "tags": ["fans"]},
+      {"match": "doping|match-fixing|fixing", "tags": ["tunnel"], "avoid": ["identifiable_player"]},
+      {"match": "clubs|licensing|financial", "tags": ["tunnel", "prematch"]},
+      {"match": "competition|champions|euro", "tags": ["trophy", "stadium", "celebration"]}
+    ],
+    "style": {"badge_file": "/Volumes/My Passport/Videos/xxx/_Claude_edit/uefa_badge.png", "letterbox": 2.4}
+  }
+}

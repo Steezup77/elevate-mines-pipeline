@@ -1,0 +1,6 @@
+numpy
+librosa
+soundfile
+Pillow
+# optional, for offline VO transcription:
+sherpa-onnx

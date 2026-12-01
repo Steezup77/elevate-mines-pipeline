@@ -8,3 +8,4 @@ __pycache__/
 *.sqlite*
 .venv/
 *.pyc
+render/assets/*.ttf

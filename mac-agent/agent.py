@@ -87,7 +87,7 @@ SCHEMA = {
         {"field": "routes", "type": "string", "schema": {"default_value": "premiere,aftereffects,ffmpeg"}},
         {"field": "open_in", "type": "string", "meta": {"note": "premiere, aftereffects or blank"}},
         {"field": "options", "type": "json", "meta": {"note": "Any planner options: breaks, topics, match_cuts, style, formats..."}},
-        {"field": "outputs", "type": "json"},
+        {"field": "outputs", "type": "json", "meta": {"interface": "input-code", "options": {"language": "json"}, "note": "Paths of the files the agent built"}},
         {"field": "preview_16x9", "type": "uuid", "meta": {"interface": "file", "special": ["file"]}},
         {"field": "preview_9x16", "type": "uuid", "meta": {"interface": "file", "special": ["file"]}},
         {"field": "agent", "type": "string"},
@@ -109,6 +109,12 @@ def ensure_schema():
             raise
     log("creating Directus collection render_jobs")
     dreq("POST", "/collections", SCHEMA)
+    for f in ("preview_16x9", "preview_9x16"):
+        try:
+            dreq("POST", "/relations", {"collection": "render_jobs", "field": f, "related_collection": "directus_files",
+                                         "schema": {"on_delete": "SET NULL"}})
+        except urllib.error.HTTPError as e:
+            log("relation", f, e.code, e.read()[:200])
     return True
 
 
@@ -229,6 +235,8 @@ def main():
     have_d = False
     try:
         have_d = ensure_schema()
+    except urllib.error.HTTPError as e:
+        log("Directus refused, watch-folder only:", e.code, e.read()[:400].decode(errors="replace"))
     except Exception as e:
         log("Directus not reachable, watch-folder only:", e)
     log(f"agent up on {HOST}; inbox {INBOX}; directus {'on' if have_d else 'off'}")

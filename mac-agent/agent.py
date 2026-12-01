@@ -232,15 +232,25 @@ def poll_inbox():
 
 def main():
     os.makedirs(OUTBOX, exist_ok=True)
-    have_d = False
-    try:
-        have_d = ensure_schema()
-    except urllib.error.HTTPError as e:
-        log("Directus refused, watch-folder only:", e.code, e.read()[:400].decode(errors="replace"))
-    except Exception as e:
-        log("Directus not reachable, watch-folder only:", e)
+
+    def connect():
+        try:
+            return ensure_schema()
+        except urllib.error.HTTPError as e:
+            log("Directus refused, watch-folder only for now:", e.code, e.read()[:400].decode(errors="replace"))
+        except Exception as e:
+            log("Directus not reachable, watch-folder only for now:", e)
+        return False
+
+    have_d = connect()
+    last_try = time.time()
     log(f"agent up on {HOST}; inbox {INBOX}; directus {'on' if have_d else 'off'}")
     while True:
+        if not have_d and time.time() - last_try > 300:      # keep retrying Directus every 5 min
+            last_try = time.time()
+            have_d = connect()
+            if have_d:
+                log("directus on")
         busy = False
         try:
             busy = poll_inbox() or (have_d and poll_directus())

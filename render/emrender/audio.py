@@ -115,14 +115,61 @@ def transcribe(path: str, model_dir: Optional[str] = None) -> List[Tuple[float, 
     return out
 
 
-def load_or_transcribe(path: str, cache_json: Optional[str] = None, model_dir: Optional[str] = None):
-    """Use a hand-corrected transcript if present (``<vo>.transcript.json``), else transcribe and save one."""
+def load_or_transcribe(path: str, cache_json: Optional[str] = None, model_dir: Optional[str] = None,
+                       script: Optional[str] = None):
+    """Order of preference: a hand-corrected ``<vo>.transcript.json`` next to the file, then a script
+    passed in the job (or a ``<vo>.txt`` next to the file) aligned to the speech, then offline Whisper."""
     cache_json = cache_json or os.path.splitext(path)[0] + ".transcript.json"
     if os.path.exists(cache_json):
         return [tuple(x) for x in json.load(open(cache_json))]
+    txt = os.path.splitext(path)[0] + ".txt"
+    if not script and os.path.exists(txt):
+        script = open(txt).read()
+    if script:
+        return align_script(path, script)
     segs = transcribe(path, model_dir)
     try:
         json.dump(segs, open(cache_json, "w"), indent=1)
     except OSError:
         pass
     return segs
+
+
+def align_script(path: str, script: str) -> List[Tuple[float, float, str]]:
+    """Line up a known script with the speech in a VO file (no transcription model needed).
+
+    Sentences/clauses are spread over the detected speech phrases in proportion to their length,
+    so caption timing follows the real pauses. Accurate when the read matches the script.
+    """
+    segs = speech_segments(path)
+    pieces = [p.strip() for p in re.split(r"(?<=[.!?;:,])\s+|\n+", script) if p.strip()]
+    if not segs or not pieces:
+        return []
+    speech = [(a, b) for a, b in segs]
+    total_t = sum(b - a for a, b in speech)
+    total_c = sum(len(p) for p in pieces)
+    # map cumulative character position -> time through the speech segments
+    def t_at(frac):
+        target = frac * total_t
+        acc = 0.0
+        for a, b in speech:
+            if acc + (b - a) >= target - 1e-9:
+                return a + (target - acc)
+            acc += b - a
+        return speech[-1][1]
+    gaps = [(speech[i][1], speech[i + 1][0]) for i in range(len(speech) - 1)]
+    out, c = [], 0
+    for p in pieces:
+        a = t_at(c / total_c)
+        c += len(p)
+        b = t_at(c / total_c)
+        out.append([a, b, p])
+    # snap each boundary to the nearest pause when it is close (caption ends as the voice stops)
+    for i in range(len(out) - 1):
+        bt = out[i][1]
+        if not gaps:
+            break
+        g = min(gaps, key=lambda g: min(abs(bt - g[0]), abs(bt - g[1])))
+        if min(abs(bt - g[0]), abs(bt - g[1])) < 1.0 and out[i][0] < g[0] and g[1] < out[i + 1][1]:
+            out[i][1], out[i + 1][0] = g[0], g[1]
+    return [(round(a, 2), round(b, 2), t) for a, b, t in out]

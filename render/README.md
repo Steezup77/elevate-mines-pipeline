@@ -14,8 +14,9 @@ All three read the same `spec.json`, so you can review or hand-edit the plan bef
 ## What the planner does
 - **Music:** finds the beat grid and, if the track is too long, shortens it at a beat where the two
   parts sound most alike, keeping the intro and the real ending. Hard stops become markers.
-- **Voiceover:** VOs play in order with a gap. Phrases come from silences, and text comes from
-  offline Whisper (sherpa-onnx) or a hand-corrected `<vo>.transcript.json` next to the file.
+- **Voiceover:** VOs play in order with a gap. Caption text comes from, in order: a hand-corrected
+  `<vo>.transcript.json`; the **script** (job option `scripts: ["text of VO 1", ...]` or a `<vo>.txt`
+  next to the file), lined up with the real pauses in the speech; or offline Whisper (sherpa-onnx).
 - **Shots:** each VO phrase picks shot *tags* from `topics` (keyword → tags), cuts land on the beat
   (3–5 beats), music-only `breaks` alternate goal/celebration, goal clips start at the detected
   goal moment (crowd-roar rise), `match_cuts` force A→B pairs, recently used clips are avoided.

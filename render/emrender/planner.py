@@ -101,7 +101,9 @@ def plan(job: dict, index: Optional[List[dict]] = None) -> EditSpec:
     lead_in = job.get("lead_in", 0.8)
     breaks = {b["after_vo"]: b for b in job.get("breaks", [])}
     vo_durs = [A.probe_duration(p) for p in vo_paths]
-    vo_segments = [A.load_or_transcribe(p, model_dir=job.get("whisper_dir")) for p in vo_paths]
+    scripts = job.get("scripts") or []
+    vo_segments = [A.load_or_transcribe(p, model_dir=job.get("whisper_dir"), script=(scripts[i] if i < len(scripts) else None))
+                   for i, p in enumerate(vo_paths)]
     t = lead_in
     vo_starts = []
     for i, d in enumerate(vo_durs):

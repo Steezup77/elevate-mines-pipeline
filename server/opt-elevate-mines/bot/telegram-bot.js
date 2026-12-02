@@ -190,6 +190,11 @@ bot.onText(/\/start|\/help/, (msg) => {
 /approveall — approve all current drafts
 /generate \`brand\` — trigger content now
 
+*Video edits:*
+/video \`title\` — new Premiere/AE edit
+/jobs — edit job status
+/rerun \`id\` — rebuild an edit
+
 *Info Commands:*
 /stats — today's overview
 /trends \`[brand]\` — trending topics
@@ -714,3 +719,4 @@ process.on('SIGINT', () => {
 });
 
 try { require('./comment-replies')(bot, { chat: ALLOWED_CHAT }); } catch (e) { console.error('comment-replies failed to load:', e.message); }
+try { require('./render-jobs')(bot, { chat: ALLOWED_CHAT, directusUrl: DIRECTUS_URL, directusToken: DIRECTUS_KEY }); } catch (e) { console.error('render-jobs failed to load:', e.message); }

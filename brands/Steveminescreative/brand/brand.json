@@ -1,0 +1,39 @@
+{
+  "name": "Steveminescreative",
+  "path": "Steveminescreative",
+  "parent": null,
+  "description": "Steve Mines, creative director: film, automotive and live sports broadcast. D&AD and Webby award winner.",
+  "colors": {
+    "bg": "#000000",
+    "panel": "#0a0a0a",
+    "text": "#ffffff",
+    "muted": "#9a9a9a",
+    "accent": "#ffffff",
+    "line": "rgba(255,255,255,0.14)"
+  },
+  "fonts": {
+    "heading": {"family": "Inter", "weight": 700, "source": "Google Fonts"},
+    "body": {"family": "Inter", "weight": 400, "source": "Google Fonts"}
+  },
+  "logos": {
+    "on_dark": "logos/sm-ball-on-dark.png",
+    "on_light": "logos/sm-ball-on-light.png",
+    "icon": "logos/sm-ball-icon-dark.png",
+    "wordmark": "logos/wordmark-on-light-1920x1080.png",
+    "svg": "logos/site-logo.svg"
+  },
+  "handles": {"instagram": "steveminescreative", "website": "steveminescreative", "email": "stevemines77@hotmail.com"},
+  "tone": {
+    "voice": "TODO: two or three lines on how captions should sound",
+    "avoid": [],
+    "caption_case": "TODO",
+    "emoji": "TODO",
+    "cta": "TODO"
+  },
+  "templates": {
+    "figma": "https://www.figma.com/design/6R248KrznQYGvJ2OaVgXNh",
+    "psd": "TODO: folder of PSD templates on the Mac",
+    "video": "TODO: stings, lower thirds, AE projects"
+  },
+  "source_files": "Windows: Documents/Elevate Mines/Branding/Stevminescreative and Websites/SteveMinesCreative"
+}
